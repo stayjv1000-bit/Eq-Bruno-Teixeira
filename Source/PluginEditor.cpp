@@ -196,8 +196,8 @@ void BrunoEQAudioProcessorEditor::mouseDrag(const juce::MouseEvent& e)
 
 void BrunoEQAudioProcessorEditor::timerCallback()
 {
-    float samples[256];
-    const auto count = processor_.pullSpectrumSamples(samples, 256);
+    float samples[2048];
+    const auto count = processor_.pullSpectrumSamples(samples, 2048);
     for (int i = 0; i < count; ++i)
     {
         fifoBuffer_[(size_t)fifoIndex_++] = samples[i];
