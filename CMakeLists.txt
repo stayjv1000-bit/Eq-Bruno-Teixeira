@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(BrunoEQ VERSION 0.1.0 LANGUAGES CXX)
+project(BrunoEQ VERSION 0.1.0 LANGUAGES C CXX)
 
 include(FetchContent)
 FetchContent_Declare(JUCE
@@ -30,4 +30,3 @@ target_link_libraries(BrunoEQ PRIVATE
     PUBLIC juce::juce_recommended_config_flags
            juce::juce_recommended_lto_flags
            juce::juce_recommended_warning_flags)
-
