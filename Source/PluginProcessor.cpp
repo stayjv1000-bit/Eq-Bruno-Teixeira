@@ -117,6 +117,12 @@ void BrunoEQAudioProcessor::updateFilters()
     }
     for (int i = 0; i < extraBandCount; ++i)
     {
+        const auto active = value(parameters, extraId(i, "Active")) >= 0.5f;
+        if (active != lastExtraActive_[(size_t)i])
+        {
+            for (auto& channel : extraFilters_[(size_t)i]) channel.reset();
+            lastExtraActive_[(size_t)i] = active;
+        }
         const auto frequency = value(parameters, extraId(i, "Freq"));
         const auto gain = value(parameters, extraId(i, "Gain"));
         const auto q = value(parameters, extraId(i, "Q"));
@@ -158,6 +164,9 @@ void BrunoEQAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     if (!bypass)
     {
         updateFilters();
+        std::array<bool, extraBandCount> activeBands {};
+        for (int band = 0; band < extraBandCount; ++band)
+            activeBands[(size_t)band] = value(parameters, extraId(band, "Active")) >= 0.5f;
         for (int ch = 0; ch < channels; ++ch)
         {
             auto* data = buffer.getWritePointer(ch);
@@ -166,7 +175,7 @@ void BrunoEQAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
                 auto sample = data[n];
                 for (int band = 0; band < 3; ++band) sample = fixedFilters_[band][ch].process(sample);
                 for (int band = 0; band < extraBandCount; ++band)
-                    if (value(parameters, extraId(band, "Active")) >= 0.5f) sample = extraFilters_[band][ch].process(sample);
+                    if (activeBands[(size_t)band]) sample = extraFilters_[band][ch].process(sample);
                 data[n] = sample * output;
             }
         }
