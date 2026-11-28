@@ -42,13 +42,14 @@ BrunoEQAudioProcessorEditor::BrunoEQAudioProcessorEditor(BrunoEQAudioProcessor& 
 
 BrunoEQAudioProcessorEditor::~BrunoEQAudioProcessorEditor() { stopTimer(); }
 
-juce::Rectangle<float> BrunoEQAudioProcessorEditor::graphBounds() const { return { 36.0f, 106.0f, (float)getWidth() - 72.0f, 280.0f }; }
+juce::Rectangle<float> BrunoEQAudioProcessorEditor::graphBounds() const { return { 36.0f, 106.0f, (float)getWidth() - 72.0f, 176.0f }; }
+juce::Rectangle<float> BrunoEQAudioProcessorEditor::waveformBounds() const { return { 36.0f, 292.0f, (float)getWidth() - 72.0f, 92.0f }; }
 
 void BrunoEQAudioProcessorEditor::paint(juce::Graphics& g)
 {
     g.fillAll(bg);
     g.setColour(text); g.setFont(juce::Font(juce::FontOptions(25.0f, juce::Font::bold))); g.drawText("BRUNO EQ", 36, 22, 220, 34, juce::Justification::centredLeft);
-    g.setColour(muted); g.setFont(11.0f); g.drawText("3-BAND • REAL-TIME SPECTRUM", 38, 58, 300, 18, juce::Justification::centredLeft);
+    g.setColour(muted); g.setFont(11.0f); g.drawText("3-BAND • LIVE WAVEFORM", 38, 58, 300, 18, juce::Justification::centredLeft);
     auto graph = graphBounds();
     g.setColour(panel); g.fillRoundedRectangle(graph, 12.0f);
     drawGraph(g, graph);
@@ -70,6 +71,7 @@ void BrunoEQAudioProcessorEditor::paint(juce::Graphics& g)
         const auto y = graph.getCentreY() - db * (graph.getHeight() / 28.0f);
         g.setColour(lime); g.drawEllipse(x - 7, y - 7, 14, 14, 2.0f);
     }
+    drawWaveform(g, waveformBounds());
     g.setColour(muted); g.setFont(11.0f); g.drawText("CLICK TO ADD A PEAK  •  DRAG TO SHAPE  •  UP TO 6 EXTRA POINTS", 38, 395, getWidth() - 76, 18, juce::Justification::centredLeft);
 }
 
@@ -92,19 +94,6 @@ void BrunoEQAudioProcessorEditor::drawGraph(juce::Graphics& g, juce::Rectangle<f
         const auto hz = 20.0 * std::pow(1000.0, i / 4.0);
         g.setColour(muted); g.setFont(10.0f); g.drawText(juce::String((int)hz) + " Hz", (int)x - 24, (int)area.getBottom() - 18, 52, 14, juce::Justification::centred);
     }
-    juce::Path spectrumPath;
-    const auto rate = juce::jmax(1.0, processor_.getCurrentSampleRate());
-    for (int i = 1; i < 512; ++i)
-    {
-        const auto x = area.getX() + area.getWidth() * i / 511.0f;
-        const auto frequency = 20.0 * std::pow(1000.0, i / 511.0);
-        const auto bin = juce::jlimit(1, 1023, (int) std::round(frequency * BrunoEQAudioProcessor::fftSize / rate));
-        const auto y = area.getBottom() - juce::jlimit(0.0f, 1.0f, spectrum_[(size_t)bin] * 1.6f) * area.getHeight();
-        if (i == 1) spectrumPath.startNewSubPath(x, y); else spectrumPath.lineTo(x, y);
-    }
-    g.setColour(cyan.withAlpha(0.2f)); g.strokePath(spectrumPath, juce::PathStrokeType(7.0f));
-    g.setColour(cyan); g.strokePath(spectrumPath, juce::PathStrokeType(1.7f));
-
     // A visual approximation of the combined EQ response, independent of the live spectrum.
     juce::Path response;
     for (int i = 0; i <= 256; ++i)
@@ -129,6 +118,46 @@ void BrunoEQAudioProcessorEditor::drawGraph(juce::Graphics& g, juce::Rectangle<f
         if (i == 0) response.startNewSubPath(x, y); else response.lineTo(x, y);
     }
     g.setColour(lime.withAlpha(0.75f)); g.strokePath(response, juce::PathStrokeType(2.0f));
+    g.restoreState();
+}
+
+void BrunoEQAudioProcessorEditor::drawWaveform(juce::Graphics& g, juce::Rectangle<float> area)
+{
+    g.setColour(panel);
+    g.fillRoundedRectangle(area, 8.0f);
+    g.setColour(muted);
+    g.setFont(10.0f);
+    g.drawText("LIVE WAVEFORM  •  AUTO SCALE", (int) area.getX() + 8, (int) area.getY() + 2, 260, 14, juce::Justification::centredLeft);
+
+    auto plot = area.reduced(8.0f);
+    plot.setY(plot.getY() + 13.0f);
+    plot.setHeight(plot.getHeight() - 13.0f);
+    g.saveState();
+    g.reduceClipRegion(area.toNearestInt());
+
+    const auto centre = plot.getCentreY();
+    g.setColour(juce::Colour(0xff344356));
+    g.drawHorizontalLine((int) centre, plot.getX(), plot.getRight());
+    g.setColour(juce::Colour(0xff202c3d));
+    g.drawHorizontalLine((int) (plot.getY() + plot.getHeight() * 0.25f), plot.getX(), plot.getRight());
+    g.drawHorizontalLine((int) (plot.getY() + plot.getHeight() * 0.75f), plot.getX(), plot.getRight());
+
+    float peak = 0.0f;
+    for (const auto sample : waveform_) peak = juce::jmax(peak, std::abs(sample));
+    const auto scale = peak > 0.00001f ? juce::jmin(8.0f, 0.9f / peak) : 1.0f;
+    juce::Path wave;
+    for (size_t i = 0; i < waveform_.size(); ++i)
+    {
+        const auto index = (waveformWriteIndex_ + (int) i) % (int) waveform_.size();
+        const auto x = plot.getX() + plot.getWidth() * (float) i / (float) (waveform_.size() - 1);
+        const auto sample = juce::jlimit(-1.0f, 1.0f, waveform_[(size_t) index] * scale);
+        const auto y = centre - sample * plot.getHeight() * 0.46f;
+        if (i == 0) wave.startNewSubPath(x, y); else wave.lineTo(x, y);
+    }
+    g.setColour(cyan.withAlpha(0.2f));
+    g.strokePath(wave, juce::PathStrokeType(5.0f));
+    g.setColour(cyan);
+    g.strokePath(wave, juce::PathStrokeType(1.5f));
     g.restoreState();
 }
 
@@ -197,22 +226,13 @@ void BrunoEQAudioProcessorEditor::mouseDrag(const juce::MouseEvent& e)
 void BrunoEQAudioProcessorEditor::timerCallback()
 {
     float samples[2048];
-    const auto count = processor_.pullSpectrumSamples(samples, 2048);
+    const auto count = processor_.pullAudioSamples(samples, 2048);
     for (int i = 0; i < count; ++i)
     {
-        fifoBuffer_[(size_t)fifoIndex_++] = samples[i];
-        if (fifoIndex_ == BrunoEQAudioProcessor::fftSize)
-        {
-            std::copy(fifoBuffer_.begin(), fifoBuffer_.end(), fftBuffer_.begin());
-            fft_.performFrequencyOnlyForwardTransform(fftBuffer_.data());
-            for (size_t bin = 0; bin < spectrum_.size(); ++bin)
-            {
-                const auto magnitude = fftBuffer_[bin] / (BrunoEQAudioProcessor::fftSize * 0.5f);
-                spectrum_[bin] = juce::jmax(magnitude, spectrum_[bin] * 0.86f);
-            }
-            fifoIndex_ = 0;
-        }
+        waveform_[(size_t) waveformWriteIndex_] = samples[i];
+        waveformWriteIndex_ = (waveformWriteIndex_ + 1) % (int) waveform_.size();
     }
     repaint(graphBounds().toNearestInt());
+    repaint(waveformBounds().toNearestInt());
 }
 

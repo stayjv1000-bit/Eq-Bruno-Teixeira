@@ -6,9 +6,6 @@ class BrunoEQAudioProcessor final : public juce::AudioProcessor
 {
 public:
     static constexpr int extraBandCount = 6;
-    static constexpr int fftOrder = 11;
-    static constexpr int fftSize = 1 << fftOrder;
-    double getCurrentSampleRate() const { return sampleRate_; }
 
     BrunoEQAudioProcessor();
     ~BrunoEQAudioProcessor() override = default;
@@ -34,7 +31,7 @@ public:
 
     juce::AudioProcessorValueTreeState parameters;
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
-    int pullSpectrumSamples(float* destination, int count) { return spectrumFifo_.read(destination, count); }
+    int pullAudioSamples(float* destination, int count) { return audioSampleFifo_.read(destination, count); }
 
 private:
     struct Biquad
@@ -45,7 +42,7 @@ private:
         float process(float input);
         void reset() { z1 = z2 = 0.0; }
     };
-    struct SpectrumFifo
+    struct AudioSampleFifo
     {
         static constexpr int capacity = 8192;
         juce::AbstractFifo fifo { capacity };
@@ -65,7 +62,7 @@ private:
     std::array<float, 3> lastFixed_ { -999.0f, -999.0f, -999.0f };
     std::array<std::array<float, 3>, extraBandCount> lastExtra_ {};
     std::array<bool, extraBandCount> lastExtraActive_ {};
-    SpectrumFifo spectrumFifo_;
+    AudioSampleFifo audioSampleFifo_;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(BrunoEQAudioProcessor)
 };
 

@@ -134,7 +134,7 @@ void BrunoEQAudioProcessor::updateFilters()
     }
 }
 
-void BrunoEQAudioProcessor::SpectrumFifo::write(float sample)
+void BrunoEQAudioProcessor::AudioSampleFifo::write(float sample)
 {
     int start1, size1, start2, size2;
     fifo.prepareToWrite(1, start1, size1, start2, size2);
@@ -144,7 +144,7 @@ void BrunoEQAudioProcessor::SpectrumFifo::write(float sample)
     fifo.finishedWrite(size1 + size2);
 }
 
-int BrunoEQAudioProcessor::SpectrumFifo::read(float* destination, int count)
+int BrunoEQAudioProcessor::AudioSampleFifo::read(float* destination, int count)
 {
     int start1, size1, start2, size2;
     fifo.prepareToRead(count, start1, size1, start2, size2);
@@ -184,7 +184,7 @@ void BrunoEQAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     {
         float mono = 0.0f;
         for (int ch = 0; ch < channels; ++ch) mono += buffer.getReadPointer(ch)[n];
-        spectrumFifo_.write(channels > 0 ? mono / static_cast<float>(channels) : 0.0f);
+        audioSampleFifo_.write(channels > 0 ? mono / static_cast<float>(channels) : 0.0f);
     }
 }
 
