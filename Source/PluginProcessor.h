@@ -64,6 +64,7 @@ private:
     std::array<std::array<Biquad, 2>, extraBandCount> extraFilters_ {};
     std::array<float, 3> lastFixed_ { -999.0f, -999.0f, -999.0f };
     std::array<std::array<float, 3>, extraBandCount> lastExtra_ {};
+    std::array<bool, extraBandCount> lastExtraActive_ {};
     SpectrumFifo spectrumFifo_;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(BrunoEQAudioProcessor)
 };
