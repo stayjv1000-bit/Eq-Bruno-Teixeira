@@ -6,6 +6,7 @@ class BrunoEQAudioProcessor final : public juce::AudioProcessor
 {
 public:
     static constexpr int extraBandCount = 6;
+    double getCurrentSampleRate() const { return sampleRate_; }
 
     BrunoEQAudioProcessor();
     ~BrunoEQAudioProcessor() override = default;

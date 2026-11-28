@@ -8,7 +8,7 @@ Equalizador VST3 para Windows, construído em C++ com JUCE e CMake.
 - Cada banda oferece ganho de -12 a +12 dB. A saída também oferece -12 a +12 dB.
 - O bypass encaminha o áudio sem aplicar equalização ou ganho de saída.
 - Até seis pontos bell adicionais podem ser criados clicando no gráfico e ajustados arrastando. Cada ponto é um filtro real com frequência de 20 Hz a 20 kHz, ganho de -12 a +12 dB e Q 1,0.
-- O gráfico mostra a resposta em frequência do EQ e um osciloscópio com forma de onda em tempo real, centralizado e com escala automática, do áudio que chega ao plugin pela DAW. O VST3 processa somente o áudio roteado para ele pelo host.
+- O gráfico mostra a resposta em frequência do EQ sobreposta a um analisador de espectro em tempo real, com eixo logarítmico de 20 Hz a 20 kHz e escala vertical em dBFS. O analisador usa FFT com janela Hann e suavização. O plugin mede o áudio roteado a ele pela DAW. O VST3 processa somente o áudio roteado para ele pelo host.
 - Parâmetros são expostos ao host e salvos no estado do plugin.
 
 ## Dependências
