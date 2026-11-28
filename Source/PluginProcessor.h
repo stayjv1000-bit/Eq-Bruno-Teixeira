@@ -34,7 +34,7 @@ public:
 
     juce::AudioProcessorValueTreeState parameters;
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
-    void pullSpectrumSamples(float* destination, int count) { spectrumFifo_.read(destination, count); }
+    int pullSpectrumSamples(float* destination, int count) { return spectrumFifo_.read(destination, count); }
 
 private:
     struct Biquad
