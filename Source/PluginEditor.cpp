@@ -47,7 +47,7 @@ juce::Rectangle<float> BrunoEQAudioProcessorEditor::graphBounds() const { return
 void BrunoEQAudioProcessorEditor::paint(juce::Graphics& g)
 {
     g.fillAll(bg);
-    g.setColour(text); g.setFont(juce::Font(25.0f, juce::Font::bold)); g.drawText("BRUNO EQ", 36, 22, 220, 34, juce::Justification::centredLeft);
+    g.setColour(text); g.setFont(juce::Font(juce::FontOptions(25.0f, juce::Font::bold))); g.drawText("BRUNO EQ", 36, 22, 220, 34, juce::Justification::centredLeft);
     g.setColour(muted); g.setFont(11.0f); g.drawText("3-BAND • REAL-TIME SPECTRUM", 38, 58, 300, 18, juce::Justification::centredLeft);
     auto graph = graphBounds();
     g.setColour(panel); g.fillRoundedRectangle(graph, 12.0f);
