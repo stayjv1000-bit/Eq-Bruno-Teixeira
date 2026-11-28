@@ -18,7 +18,7 @@ Equalizador VST3 para Windows, construído em C++ com JUCE e CMake.
 - Git e conexão com a internet no primeiro configure, para baixar JUCE 9.0.6.
 - O formato VST3 SDK é fornecido pelo JUCE; não é necessário instalar outro SDK separadamente.
 
-JUCE é distribuído sob GPLv3 ou licença comercial. Confira a licença aplicável ao distribuir o plugin.
+JUCE 9 é distribuído sob AGPLv3 ou licença comercial. Confira a licença aplicável antes de distribuir o plugin. Confira a licença aplicável ao distribuir o plugin.
 
 ## Compilar no Windows
 
