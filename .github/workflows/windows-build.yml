@@ -1,0 +1,32 @@
+name: Windows VST3 build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build VST3
+        run: cmake --build build --config Release --target BrunoEQ_VST3 --parallel
+
+      - name: Upload VST3 bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: BrunoEQ-VST3-Windows
+          path: build/BrunoEQ_artefacts/Release/VST3/Bruno EQ.vst3
+          if-no-files-found: error
+          compression-level: 0
